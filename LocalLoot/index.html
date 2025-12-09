@@ -1,0 +1,1002 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no"
+    />
+    <title>LocalLoot - Neighborhood Deals</title>
+
+    <!-- External CSS -->
+    <link
+      href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css"
+      rel="stylesheet"
+    />
+    <link
+      rel="stylesheet"
+      href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.0/font/bootstrap-icons.css"
+    />
+    <link rel="stylesheet" href="styles.css" />
+
+    <!-- Internal Style Overrides for Map Visibility -->
+    <style>
+      /* Make pins pop with a white outline effect */
+      .map-pin {
+        filter: drop-shadow(0 0 2px white) drop-shadow(0 0 1px white)
+          drop-shadow(0 2px 4px rgba(0, 0, 0, 0.4)) !important;
+        font-size: 2.5rem !important;
+      }
+      /* Ensure specific colors are vibrant */
+      .pin-groceries {
+        color: #198754 !important;
+      }
+      .pin-food {
+        color: #dc3545 !important;
+      }
+
+      /* Make like button cursor clear */
+      .like-btn {
+        cursor: pointer;
+        transition: transform 0.1s;
+      }
+      .like-btn:active {
+        transform: scale(1.2);
+      }
+    </style>
+
+    <!-- React Engine -->
+    <script
+      crossorigin
+      src="https://unpkg.com/react@18/umd/react.development.js"
+    ></script>
+    <script
+      crossorigin
+      src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"
+    ></script>
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+  </head>
+  <body>
+    <div id="root">
+      <div class="loading-text">Loading App...</div>
+    </div>
+
+    <script type="text/babel">
+      const { useState, useEffect, useRef } = React;
+
+      // --- Components ---
+
+      // Toast Component
+      const ToastNotification = ({ message, onClose }) => {
+        return (
+          <div className="toast-container-custom">
+            <div className="custom-toast">
+              <i className="bi bi-bell-fill text-primary fs-4 me-3"></i>
+              <div className="flex-grow-1">
+                <small
+                  className="text-muted d-block fw-bold"
+                  style={{ fontSize: "0.7rem" }}
+                >
+                  LIVE UPDATE
+                </small>
+                <span style={{ fontSize: "0.9rem" }}>{message}</span>
+              </div>
+              <button onClick={onClose} className="btn-close ms-2"></button>
+            </div>
+          </div>
+        );
+      };
+
+      const LoginView = ({ onLogin }) => {
+        const [isRegistering, setIsRegistering] = useState(false);
+        const [formData, setFormData] = useState({
+          name: "",
+          email: "",
+          password: "",
+        });
+
+        const handleSubmit = (e) => {
+          e.preventDefault();
+          const user = isRegistering
+            ? { name: formData.name, email: formData.email }
+            : { name: "Tom", email: "Tom@localoot.sg" };
+
+          onLogin(user);
+        };
+
+        return (
+          <div className="d-flex flex-column justify-content-center align-items-center h-100 p-4 bg-white">
+            <div
+              className="card border-0 p-4 w-100"
+              style={{ maxWidth: "350px" }}
+            >
+              <div className="text-center mb-4">
+                <img
+                  src="assets/logo.png"
+                  alt="LocalLoot Logo"
+                  style={{ height: "160px", marginBottom: "15px" }}
+                  onError={(e) => {
+                    e.target.style.display = "none";
+                    e.target.nextSibling.style.display = "block";
+                  }}
+                />
+                <i
+                  className="bi bi-shop fs-1 text-primary"
+                  style={{ display: "none" }}
+                ></i>
+
+                <p className="text-muted small mt-2">
+                  Connect with your neighborhood's best kept secrets. Find and
+                  share exclusive heartland deals in real-time.
+                </p>
+              </div>
+
+              <form onSubmit={handleSubmit}>
+                {isRegistering && (
+                  <div className="form-floating mb-3">
+                    <input
+                      type="text"
+                      className="form-control"
+                      id="floatingName"
+                      placeholder="Your Name"
+                      required
+                      value={formData.name}
+                      onChange={(e) =>
+                        setFormData({ ...formData, name: e.target.value })
+                      }
+                    />
+                    <label htmlFor="floatingName">Full Name</label>
+                  </div>
+                )}
+
+                <div className="form-floating mb-3">
+                  <input
+                    type="email"
+                    className="form-control"
+                    id="floatingInput"
+                    placeholder="name@example.com"
+                    required
+                    value={formData.email}
+                    onChange={(e) =>
+                      setFormData({ ...formData, email: e.target.value })
+                    }
+                  />
+                  <label htmlFor="floatingInput">Email</label>
+                </div>
+
+                <div className="form-floating mb-3">
+                  <input
+                    type="password"
+                    className="form-control"
+                    id="floatingPassword"
+                    placeholder="Password"
+                    required
+                    value={formData.password}
+                    onChange={(e) =>
+                      setFormData({ ...formData, password: e.target.value })
+                    }
+                  />
+                  <label htmlFor="floatingPassword">Password</label>
+                </div>
+
+                <div className="d-flex flex-column gap-3 mt-4">
+                  <button
+                    type="submit"
+                    className="btn btn-primary px-4 py-2 fw-bold w-100"
+                  >
+                    {isRegistering ? "Create Account" : "Sign In"}
+                  </button>
+
+                  <button
+                    type="button"
+                    className="btn btn-outline-secondary px-4 py-2 fw-bold w-100 d-flex align-items-center justify-content-center"
+                    onClick={() =>
+                      onLogin({ name: "Tom", email: "Tom@gmail.com" })
+                    }
+                  >
+                    <i className="bi bi-google me-2"></i>
+                    {isRegistering
+                      ? "Sign up with Google"
+                      : "Sign in with Google"}
+                  </button>
+
+                  <div className="text-center mt-2">
+                    <span className="text-muted small">
+                      {isRegistering
+                        ? "Already have an account? "
+                        : "Don't have an account? "}
+                    </span>
+                    <a
+                      href="#"
+                      className="fw-bold text-decoration-none"
+                      onClick={(e) => {
+                        e.preventDefault();
+                        setIsRegistering(!isRegistering);
+                      }}
+                    >
+                      {isRegistering ? "Sign In" : "Register"}
+                    </a>
+                  </div>
+                </div>
+              </form>
+            </div>
+          </div>
+        );
+      };
+
+      const BottomNav = ({ activeTab, setActiveTab }) => {
+        const navItems = [
+          { id: "map", icon: "bi-map", label: "Map" },
+          { id: "list", icon: "bi-list-ul", label: "List" },
+          { id: "post", icon: "bi-plus-square", label: "Post" },
+          { id: "profile", icon: "bi-person", label: "Profile" },
+        ];
+        return (
+          <div className="bottom-nav d-flex justify-content-around align-items-center shadow-lg">
+            {navItems.map((item) => (
+              <div
+                key={item.id}
+                className={`d-flex flex-column align-items-center nav-link ${
+                  activeTab === item.id ? "active" : ""
+                }`}
+                onClick={() => setActiveTab(item.id)}
+                style={{ cursor: "pointer" }}
+              >
+                <i className={`bi ${item.icon} nav-icon`}></i>
+                <span>{item.label}</span>
+              </div>
+            ))}
+          </div>
+        );
+      };
+
+      const MapView = ({
+        deals,
+        categoryFilter,
+        distanceFilter,
+        searchQuery,
+        setSearchQuery,
+        setCategoryFilter,
+        setDistanceFilter,
+      }) => {
+        const [selectedDeal, setSelectedDeal] = useState(null);
+
+        const filteredDeals = deals.filter((d) => {
+          const catMatch =
+            categoryFilter === "All" || d.category === categoryFilter;
+          const distMatch = d.distance <= distanceFilter;
+          const searchMatch =
+            d.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
+            d.shop.toLowerCase().includes(searchQuery.toLowerCase());
+          return catMatch && distMatch && searchMatch;
+        });
+
+        return (
+          <div className="h-100 w-100 position-relative">
+            <div
+              className="position-absolute top-0 start-0 w-100 p-3 bg-white bg-opacity-95"
+              style={{ zIndex: 100, borderBottom: "1px solid #eee" }}
+            >
+              <div className="input-group mb-2">
+                <span className="input-group-text bg-white border-end-0">
+                  <i className="bi bi-search"></i>
+                </span>
+                <input
+                  type="text"
+                  className="form-control border-start-0"
+                  placeholder="Search items or shops..."
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                />
+              </div>
+              <div className="d-flex justify-content-between align-items-center">
+                <div>
+                  {["Food", "Groceries"].map((cat) => (
+                    <button
+                      key={cat}
+                      className={`filter-pill ${
+                        categoryFilter === cat ? "active" : ""
+                      }`}
+                      onClick={() =>
+                        setCategoryFilter(categoryFilter === cat ? "All" : cat)
+                      }
+                    >
+                      {cat}
+                    </button>
+                  ))}
+                </div>
+                <div className="btn-group btn-group-sm">
+                  {[1, 5].map((dist) => (
+                    <React.Fragment key={dist}>
+                      <input
+                        type="radio"
+                        className="btn-check"
+                        name="btnradio"
+                        id={`btnradio${dist}`}
+                        checked={distanceFilter === dist}
+                        onChange={() => setDistanceFilter(dist)}
+                      />
+                      <label
+                        className="btn btn-outline-dark"
+                        htmlFor={`btnradio${dist}`}
+                      >
+                        {dist}km
+                      </label>
+                    </React.Fragment>
+                  ))}
+                </div>
+              </div>
+            </div>
+
+            <div
+              className="map-container"
+              onClick={() => setSelectedDeal(null)}
+            >
+              {filteredDeals.map((deal) => (
+                <i
+                  key={deal.id}
+                  className={`bi bi-geo-alt-fill map-pin ${
+                    deal.category === "Food" ? "pin-food" : "pin-groceries"
+                  }`}
+                  style={{ top: `${deal.lat}%`, left: `${deal.left}%` }}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    setSelectedDeal(deal);
+                  }}
+                ></i>
+              ))}
+              <div
+                className="position-absolute"
+                style={{
+                  top: "50%",
+                  left: "50%",
+                  transform: "translate(-50%, -50%)",
+                }}
+              >
+                <div
+                  className="bg-primary rounded-circle"
+                  style={{
+                    width: "20px",
+                    height: "20px",
+                    border: "3px solid white",
+                    boxShadow: "0 0 10px rgba(0,0,0,0.2)",
+                  }}
+                ></div>
+                <div
+                  className="bg-primary rounded-circle position-absolute"
+                  style={{
+                    width: "60px",
+                    height: "60px",
+                    top: "-20px",
+                    left: "-20px",
+                    opacity: 0.2,
+                  }}
+                ></div>
+              </div>
+            </div>
+
+            {selectedDeal && (
+              <div className="card map-popup shadow-sm border-0">
+                <div className="card-body d-flex align-items-center">
+                  <div
+                    className="bg-light rounded d-flex align-items-center justify-content-center me-3"
+                    style={{
+                      width: "60px",
+                      height: "60px",
+                      overflow: "hidden",
+                    }}
+                  >
+                    {selectedDeal.image ? (
+                      <img
+                        src={selectedDeal.image}
+                        style={{
+                          width: "100%",
+                          height: "100%",
+                          objectFit: "cover",
+                        }}
+                      />
+                    ) : (
+                      <i
+                        className={`bi ${
+                          selectedDeal.category === "Food"
+                            ? "bi-cup-hot"
+                            : "bi-basket"
+                        } fs-2 text-secondary`}
+                      ></i>
+                    )}
+                  </div>
+                  <div>
+                    <h6 className="mb-0 fw-bold">{selectedDeal.title}</h6>
+                    <small className="text-muted d-block">
+                      {selectedDeal.shop}
+                    </small>
+                    <div className="d-flex align-items-center mt-1">
+                      <span className="text-primary fw-bold me-2">
+                        ${selectedDeal.price.toFixed(2)}
+                      </span>
+                      <span className="badge bg-light text-dark border">
+                        <i className="bi bi-geo-alt-fill text-danger me-1"></i>
+                        {selectedDeal.distance}km
+                      </span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            )}
+
+            <button
+              className="btn btn-light rounded-circle shadow position-absolute"
+              style={{
+                bottom: "90px",
+                right: "20px",
+                width: "50px",
+                height: "50px",
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "center",
+              }}
+              onClick={() => {
+                setSearchQuery("");
+                setDistanceFilter(5);
+                setCategoryFilter("Food");
+              }}
+            >
+              <i className="bi bi-crosshair fs-4"></i>
+            </button>
+          </div>
+        );
+      };
+
+      const ListView = ({
+        deals,
+        categoryFilter,
+        distanceFilter,
+        searchQuery,
+        setSearchQuery,
+        setCategoryFilter,
+        setDistanceFilter,
+        onLike,
+      }) => {
+        const filteredDeals = deals
+          .filter((d) => {
+            const catMatch =
+              categoryFilter === "All" || d.category === categoryFilter;
+            const distMatch = d.distance <= distanceFilter;
+            const searchMatch =
+              d.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
+              d.shop.toLowerCase().includes(searchQuery.toLowerCase());
+            return catMatch && distMatch && searchMatch;
+          })
+          .sort((a, b) => a.distance - b.distance);
+
+        return (
+          <div className="d-flex flex-column h-100">
+            {/* Filter Header for List View */}
+            <div className="p-3 bg-white border-bottom">
+              <div className="input-group mb-2">
+                <span className="input-group-text bg-white border-end-0">
+                  <i className="bi bi-search"></i>
+                </span>
+                <input
+                  type="text"
+                  className="form-control border-start-0"
+                  placeholder="Search items or shops..."
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                />
+              </div>
+              <div className="d-flex justify-content-between align-items-center">
+                <div>
+                  {["Food", "Groceries"].map((cat) => (
+                    <button
+                      key={cat}
+                      className={`filter-pill ${
+                        categoryFilter === cat ? "active" : ""
+                      }`}
+                      onClick={() =>
+                        setCategoryFilter(categoryFilter === cat ? "All" : cat)
+                      }
+                    >
+                      {cat}
+                    </button>
+                  ))}
+                </div>
+                <div className="btn-group btn-group-sm">
+                  {[1, 5].map((dist) => (
+                    <React.Fragment key={dist}>
+                      <input
+                        type="radio"
+                        className="btn-check"
+                        name="btnradio-list"
+                        id={`btnradio-list${dist}`}
+                        checked={distanceFilter === dist}
+                        onChange={() => setDistanceFilter(dist)}
+                      />
+                      <label
+                        className="btn btn-outline-dark"
+                        htmlFor={`btnradio-list${dist}`}
+                      >
+                        {dist}km
+                      </label>
+                    </React.Fragment>
+                  ))}
+                </div>
+              </div>
+            </div>
+
+            {/* List Content */}
+            <div className="scrollable-content">
+              <h4 className="fw-bold mb-3 mt-2">Nearby Deals</h4>
+              <div className="d-flex justify-content-between align-items-center mb-3">
+                <span className="text-muted">
+                  {filteredDeals.length} results found
+                </span>
+                <span className="badge bg-primary">
+                  {distanceFilter}km Radius
+                </span>
+              </div>
+
+              {filteredDeals.map((deal) => (
+                <div key={deal.id} className="card mb-3 border-0 shadow-sm">
+                  <div className="row g-0">
+                    <div
+                      className="col-4 bg-secondary bg-opacity-10 d-flex align-items-center justify-content-center rounded-start"
+                      style={{ overflow: "hidden" }}
+                    >
+                      {deal.image ? (
+                        <img
+                          src={deal.image}
+                          style={{
+                            width: "100%",
+                            height: "100%",
+                            objectFit: "cover",
+                          }}
+                        />
+                      ) : (
+                        <i
+                          className={`bi ${
+                            deal.category === "Food"
+                              ? "bi-cup-hot"
+                              : "bi-basket"
+                          } fs-1 text-secondary`}
+                        ></i>
+                      )}
+                    </div>
+                    <div className="col-8">
+                      <div className="card-body py-2">
+                        <div className="d-flex justify-content-between">
+                          <h6
+                            className="card-title fw-bold mb-1 text-truncate"
+                            style={{ maxWidth: "120px" }}
+                          >
+                            {deal.title}
+                          </h6>
+                          <small
+                            className="text-muted"
+                            style={{ fontSize: "0.75rem" }}
+                          >
+                            {deal.posted}
+                          </small>
+                        </div>
+                        <p className="card-text text-muted small mb-1">
+                          At {deal.shop}
+                        </p>
+                        <div className="d-flex align-items-center mb-2">
+                          <h5 className="text-primary fw-bold mb-0">
+                            ${deal.price.toFixed(2)}
+                          </h5>
+                        </div>
+                        <div className="d-flex justify-content-between align-items-center">
+                          <small className="fw-bold text-dark">
+                            <i className="bi bi-geo-alt-fill me-1 text-danger"></i>
+                            {deal.distance}km away
+                          </small>
+                          <div
+                            className="d-flex align-items-center text-muted small like-btn"
+                            onClick={() => onLike(deal.id)}
+                          >
+                            <i className="bi bi-hand-thumbs-up me-1 text-primary"></i>
+                            {deal.likes || 0}
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        );
+      };
+
+      const PostView = ({ onPost }) => {
+        const [formData, setFormData] = useState({
+          title: "",
+          shop: "",
+          category: "Food",
+          expiry: "",
+          price: "",
+        });
+
+        const [imagePreview, setImagePreview] = useState(null);
+        const fileInputRef = useRef(null);
+
+        const handleImageChange = (e) => {
+          const file = e.target.files[0];
+          if (file) {
+            const previewUrl = URL.createObjectURL(file);
+            setImagePreview(previewUrl);
+          }
+        };
+
+        const handleSubmit = (e) => {
+          e.preventDefault();
+          onPost({ ...formData, image: imagePreview });
+        };
+
+        return (
+          <div className="scrollable-content">
+            <h4 className="fw-bold mb-4">Post a New Deal</h4>
+            <form onSubmit={handleSubmit}>
+              <div
+                className="upload-box"
+                onClick={() => fileInputRef.current.click()}
+              >
+                {imagePreview ? (
+                  <img
+                    src={imagePreview}
+                    className="upload-preview"
+                    alt="Preview"
+                  />
+                ) : (
+                  <>
+                    <i className="bi bi-camera-fill fs-2 mb-2"></i>
+                    <span>Tap to Upload Photo</span>
+                  </>
+                )}
+              </div>
+              <input
+                type="file"
+                ref={fileInputRef}
+                style={{ display: "none" }}
+                accept="image/*"
+                onChange={handleImageChange}
+              />
+
+              <div className="mb-3">
+                <label className="form-label fw-bold">Item / Deal Title</label>
+                <input
+                  type="text"
+                  className="form-control"
+                  placeholder="e.g. 50% Off Bread"
+                  required
+                  value={formData.title}
+                  onChange={(e) =>
+                    setFormData({ ...formData, title: e.target.value })
+                  }
+                />
+              </div>
+
+              <div className="mb-3">
+                <label className="form-label fw-bold">
+                  Shop Name / Location
+                </label>
+                <div className="input-group">
+                  <span className="input-group-text">
+                    <i className="bi bi-geo-alt"></i>
+                  </span>
+                  <input
+                    type="text"
+                    className="form-control"
+                    placeholder="Detecting location..."
+                    value={formData.shop}
+                    onChange={(e) =>
+                      setFormData({ ...formData, shop: e.target.value })
+                    }
+                  />
+                </div>
+              </div>
+
+              <div className="mb-3">
+                <label className="form-label fw-bold">Price ($)</label>
+                <input
+                  type="number"
+                  step="0.01"
+                  className="form-control"
+                  placeholder="2.00"
+                  required
+                  value={formData.price}
+                  onChange={(e) =>
+                    setFormData({ ...formData, price: e.target.value })
+                  }
+                />
+              </div>
+
+              <div className="mb-3">
+                <label className="form-label fw-bold d-block">Category</label>
+                <div className="btn-group w-100">
+                  {["Food", "Groceries"].map((cat) => (
+                    <React.Fragment key={cat}>
+                      <input
+                        type="radio"
+                        className="btn-check"
+                        name="cat"
+                        id={cat}
+                        checked={formData.category === cat}
+                        onChange={() =>
+                          setFormData({ ...formData, category: cat })
+                        }
+                      />
+                      <label className="btn btn-outline-primary" htmlFor={cat}>
+                        {cat}
+                      </label>
+                    </React.Fragment>
+                  ))}
+                </div>
+              </div>
+
+              <div className="mb-4">
+                <label className="form-label fw-bold">Expiry Date</label>
+                <input
+                  type="date"
+                  className="form-control"
+                  required
+                  value={formData.expiry}
+                  onChange={(e) =>
+                    setFormData({ ...formData, expiry: e.target.value })
+                  }
+                />
+              </div>
+
+              <button
+                type="submit"
+                className="btn btn-primary w-100 py-2 fw-bold shadow-sm"
+              >
+                Submit Deal
+              </button>
+            </form>
+          </div>
+        );
+      };
+
+      const ProfileView = ({ user, postCount, onLogout }) => {
+        // Star Grading System Logic
+        const getStars = (count) => {
+          const totalStars = 5;
+          let starsEarned = 0;
+          if (count >= 1) starsEarned = 1;
+          if (count >= 3) starsEarned = 2;
+          if (count >= 6) starsEarned = 3;
+          if (count >= 11) starsEarned = 4;
+          if (count >= 21) starsEarned = 5;
+
+          return [...Array(totalStars)].map((_, i) => (
+            <i
+              key={i}
+              className={`bi bi-star-fill ${
+                i < starsEarned ? "text-warning" : "text-secondary opacity-25"
+              } fs-4 mx-1`}
+            ></i>
+          ));
+        };
+
+        return (
+          <div className="scrollable-content text-center d-flex flex-column justify-content-center">
+            <div className="mb-3">
+              <div className="profile-img-container">
+                <img
+                  src="assets/profile.jpg"
+                  alt="Profile"
+                  className="profile-img"
+                  onError={(e) => {
+                    e.target.style.display = "none";
+                    e.target.parentNode.style.backgroundColor = "#6c757d";
+                  }}
+                />
+              </div>
+            </div>
+            <h4>{user.name}</h4>
+            <p className="text-muted">{user.email}</p>
+
+            <div className="card my-3 mx-4 border-0 bg-light p-3">
+              <h6 className="text-muted fw-bold mb-2">Community Rating</h6>
+              <div className="d-flex justify-content-center mb-2">
+                {getStars(postCount)}
+              </div>
+              <p className="small text-muted mb-0">
+                {postCount} contributions
+                {postCount < 1 && " (Post a deal to earn your first star!)"}
+              </p>
+            </div>
+
+            <div className="d-grid gap-2 mt-2 px-4">
+              <button className="btn btn-outline-danger" onClick={onLogout}>
+                Log Out
+              </button>
+            </div>
+          </div>
+        );
+      };
+
+      const App = () => {
+        const [isLoggedIn, setIsLoggedIn] = useState(false);
+        const [currentUser, setCurrentUser] = useState({
+          name: "Tom",
+          email: "Tom@localoot.sg",
+        });
+        const [activeTab, setActiveTab] = useState("map");
+        const [deals, setDeals] = useState([]);
+
+        // Shared State for Search & Filters
+        const [categoryFilter, setCategoryFilter] = useState("Food");
+        const [distanceFilter, setDistanceFilter] = useState(1);
+        const [searchQuery, setSearchQuery] = useState("");
+
+        // NEW: Toast State
+        const [toast, setToast] = useState({ show: false, message: "" });
+
+        useEffect(() => {
+          fetch("deals.json")
+            .then((response) => {
+              if (!response.ok) {
+                throw new Error("Local fetch failed");
+              }
+              return response.json();
+            })
+            .then((data) => setDeals(data))
+            .catch((err) => {
+              console.error("JSON Error", err);
+              setDeals([
+                {
+                  id: 99,
+                  title: "Example (JSON Failed)",
+                  shop: "System",
+                  category: "Food",
+                  distance: 0,
+                  price: 0.0,
+                  lat: 50,
+                  left: 50,
+                  posted: "Now",
+                  likes: 0,
+                },
+              ]);
+            });
+        }, []);
+
+        // UPDATED: Notification logic tied to login
+        useEffect(() => {
+          let showTimer;
+          let hideTimer;
+
+          if (isLoggedIn) {
+            // Wait 7 seconds after login to show
+            showTimer = setTimeout(() => {
+              setToast({
+                show: true,
+                message: "🔔 New Deal: $2 Bubble Tea added nearby!",
+              });
+
+              // Wait another 7 seconds to hide
+              hideTimer = setTimeout(() => {
+                setToast({ show: false, message: "" });
+              }, 7000); // 7 seconds duration
+            }, 7000); // 7 seconds delay
+          }
+
+          // Cleanup timers if component unmounts or user logs out
+          return () => {
+            clearTimeout(showTimer);
+            clearTimeout(hideTimer);
+          };
+        }, [isLoggedIn]);
+
+        const handleLogin = (user) => {
+          setCurrentUser(user);
+          setIsLoggedIn(true);
+          setActiveTab("map"); // Explicitly go to map view
+        };
+
+        const handlePost = (formData) => {
+          const newDeal = {
+            id: deals.length + 1,
+            title: formData.title,
+            shop: formData.shop || "Unknown Location",
+            category: formData.category,
+            distance: 0.1,
+            price: parseFloat(formData.price),
+            lat: 50 + (Math.random() * 20 - 10),
+            left: 50 + (Math.random() * 20 - 10),
+            posted: "Just now",
+            image: formData.image,
+            user: currentUser.email,
+            likes: 0,
+          };
+          setDeals([newDeal, ...deals]);
+          setActiveTab("map");
+          setToast({ show: true, message: "Deal Posted Successfully!" });
+          setTimeout(() => setToast({ show: false, message: "" }), 3000);
+        };
+
+        const handleLike = (dealId) => {
+          setDeals((prevDeals) =>
+            prevDeals.map((deal) =>
+              deal.id === dealId
+                ? { ...deal, likes: (deal.likes || 0) + 1 }
+                : deal
+            )
+          );
+        };
+
+        let myPostCount = deals.filter((d) => d.posted === "Just now").length;
+        if (currentUser.name === "Tom") {
+          myPostCount += 6;
+        }
+
+        return (
+          <div className="app-container">
+            {/* Render Toast if visible */}
+            {toast.show && (
+              <ToastNotification
+                message={toast.message}
+                onClose={() => setToast({ show: false, message: "" })}
+              />
+            )}
+
+            {!isLoggedIn ? (
+              <LoginView onLogin={handleLogin} />
+            ) : (
+              <>
+                {/* UPDATE: Added header-brand class for red color */}
+                {activeTab !== "map" && (
+                  <div className="p-3 border-bottom bg-white">
+                    <h5 className="m-0 fw-bold text-center header-brand">
+                      LocalLoot
+                    </h5>
+                  </div>
+                )}
+
+                {activeTab === "map" && (
+                  <MapView
+                    deals={deals}
+                    categoryFilter={categoryFilter}
+                    distanceFilter={distanceFilter}
+                    searchQuery={searchQuery}
+                    setCategoryFilter={setCategoryFilter}
+                    setDistanceFilter={setDistanceFilter}
+                    setSearchQuery={setSearchQuery}
+                  />
+                )}
+
+                {activeTab === "list" && (
+                  <ListView
+                    deals={deals}
+                    categoryFilter={categoryFilter}
+                    distanceFilter={distanceFilter}
+                    searchQuery={searchQuery}
+                    setSearchQuery={setSearchQuery}
+                    setCategoryFilter={setCategoryFilter}
+                    setDistanceFilter={setDistanceFilter}
+                    onLike={handleLike}
+                  />
+                )}
+                {activeTab === "post" && <PostView onPost={handlePost} />}
+                {activeTab === "profile" && (
+                  <ProfileView
+                    user={currentUser}
+                    postCount={myPostCount}
+                    onLogout={() => setIsLoggedIn(false)}
+                  />
+                )}
+
+                <BottomNav activeTab={activeTab} setActiveTab={setActiveTab} />
+              </>
+            )}
+          </div>
+        );
+      };
+
+      const root = ReactDOM.createRoot(document.getElementById("root"));
+      root.render(<App />);
+    </script>
+  </body>
+</html>

@@ -1,0 +1,80 @@
+[
+  {
+    "id": 1,
+    "title": "Spicy Ramen Special",
+    "shop": "NoodleVerse",
+    "category": "Food",
+    "distance": 0.3,
+    "price": 5.5,
+    "lat": 45,
+    "left": 55,
+    "posted": "1h ago",
+    "likes": 24,
+    "image": "assets/ramen.jpg"
+  },
+  {
+    "id": 2,
+    "title": "1-for-1 Burgers",
+    "shop": "Burger Bunker",
+    "category": "Food",
+    "distance": 1.2,
+    "price": 8.0,
+    "lat": 65,
+    "left": 25,
+    "posted": "30m ago",
+    "likes": 56,
+    "image": "assets/burger.jpg"
+  },
+  {
+    "id": 3,
+    "title": "Mango Sticky Rice",
+    "shop": "Sweet Tooth Cafe",
+    "category": "Food",
+    "distance": 4.8,
+    "price": 3.0,
+    "lat": 35,
+    "left": 75,
+    "posted": "4h ago",
+    "likes": 12,
+    "image": "assets/mango.jpg"
+  },
+  {
+    "id": 4,
+    "title": "Organic Avocados (Pack of 3)",
+    "shop": "GreenFields Market",
+    "category": "Groceries",
+    "distance": 0.6,
+    "price": 3.5,
+    "lat": 55,
+    "left": 40,
+    "posted": "15m ago",
+    "likes": 8,
+    "image": "assets/avocado.jpg"
+  },
+  {
+    "id": 5,
+    "title": "Premium Basmati Rice 5kg",
+    "shop": "Grain & Co.",
+    "category": "Groceries",
+    "distance": 2.5,
+    "price": 6.5,
+    "lat": 25,
+    "left": 60,
+    "posted": "1d ago",
+    "likes": 5,
+    "image": "assets/rice.jpg"
+  },
+  {
+    "id": 6,
+    "title": "Laundry Detergent 3L",
+    "shop": "Suds & Scents",
+    "category": "Groceries",
+    "distance": 3.0,
+    "price": 4.5,
+    "lat": 75,
+    "left": 30,
+    "posted": "2h ago",
+    "likes": 33,
+    "image": "assets/detergent.jpg"
+  }
+]
